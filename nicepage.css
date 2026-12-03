@@ -45695,3 +45695,7 @@ a.u-link.u-text-hover-color-var.hover {
  /*begin-variables base-font-size*/ 
  html { font-size: 16px; }
  /*end-variables base-font-size*/
+/* Hand edit (Dec 2026): tighter menu spacing so the six menu items clear the OzGrav logo on mid-size screens */
+@media (max-width: 1199px) {
+  .u-header .u-nav-1 > .u-nav-item > .u-nav-link { padding-left: 10px !important; padding-right: 10px !important; }
+}
