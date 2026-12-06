@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ringdown Explorer | Dr Rowina Nathan</title>
+<meta name="description" content="An interactive explorer of black hole ringdown: see, plot and hear the quasinormal modes of a newly merged Kerr black hole. By Dr Rowina Nathan, ANU.">
+<meta property="og:title" content="Ringdown Explorer | Dr Rowina Nathan">
+<meta property="og:description" content="See, plot and hear how a newly merged black hole rings down.">
+<meta property="og:image" content="https://rowina-n.github.io/images/ringdown-explorer.jpg">
+<meta property="og:url" content="https://rowina-n.github.io/ringdown-explorer.html">
+<link rel="icon" href="images/favicon.png">
+<link rel="canonical" href="https://rowina-n.github.io/ringdown-explorer.html">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #0c0a10;
+    --panel: #16121c;
+    --panel-raised: #1e1826;
+    --border: #2c2436;
+    --text: #efe9f5;
+    --muted: #9d92ab;
+    --pink: #ff4fa3;
+    --pink-soft: #ff8cc4;
+    --pink-wash: rgba(255, 79, 163, 0.14);
+    --ok: #7ee0a8;
+    --bad: #ff6b6b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: radial-gradient(1200px 600px at 70% -10%, rgba(255, 79, 163, 0.10), transparent 60%), var(--bg);
+    color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    min-height: 100vh;
+  }
+  .site-nav {
+    display: flex; justify-content: space-between; align-items: center; gap: 12px;
+    max-width: 1400px; margin: 0 auto; padding: 14px 24px 0; font-size: 14px;
+  }
+  .site-nav a { color: var(--pink-soft); text-decoration: none; }
+  .site-nav a:hover { text-decoration: underline; }
+  header {
+    display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 20px;
+    padding: 22px 24px 8px; max-width: 1400px; margin: 0 auto;
+  }
+  h1 { margin: 0; font-size: 26px; font-weight: 650; letter-spacing: -0.01em; }
+  h1 span { color: var(--pink); }
+  .subtitle { color: var(--muted); margin: 0; flex: 1 1 320px; }
+  .badge {
+    font-size: 13px; padding: 4px 10px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--panel); white-space: nowrap;
+  }
+  .badge.ok { color: var(--ok); border-color: rgba(126, 224, 168, 0.35); }
+  .badge.bad { color: var(--bad); border-color: rgba(255, 107, 107, 0.5); }
+  main {
+    display: grid; grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+    gap: 16px; padding: 12px 24px 32px; max-width: 1400px; margin: 0 auto;
+  }
+  .panel {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 14px;
+    padding: 16px 18px; min-width: 0;
+  }
+  .controls { grid-row: span 3; align-self: start; position: sticky; top: 12px; }
+  h2 {
+    margin: 0 0 10px; font-size: 12px; font-weight: 600; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--muted);
+  }
+  .control { margin-bottom: 14px; }
+  .control label { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 14px; }
+  .control output { color: var(--pink-soft); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--pink); margin: 6px 0 0; }
+  .chip { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 7px; vertical-align: 0; }
+  .divider { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
+  .segmented { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-top: 6px; }
+  .segmented button {
+    flex: 1; padding: 8px 0; border: 0; background: transparent; color: var(--muted);
+    font: inherit; cursor: pointer;
+  }
+  .segmented button[aria-pressed=true] { background: var(--pink-wash); color: var(--pink-soft); }
+  .buttons { display: flex; gap: 10px; margin-top: 4px; }
+  .play {
+    flex: 1; padding: 11px 0; border-radius: 10px; border: 0; cursor: pointer;
+    background: var(--pink); color: #1a0710; font: inherit; font-weight: 600;
+    box-shadow: 0 0 24px rgba(255, 79, 163, 0.35);
+  }
+  .play:disabled { opacity: 0.4; cursor: not-allowed; box-shadow: none; }
+  .secondary {
+    padding: 11px 14px; border-radius: 10px; border: 1px solid var(--border); cursor: pointer;
+    background: var(--panel-raised); color: var(--text); font: inherit;
+  }
+  .note { color: var(--muted); font-size: 13px; margin: 10px 0 0; min-height: 2.6em; }
+  .horizon-panel { display: flex; flex-wrap: wrap; gap: 18px; align-items: flex-start; }
+  .horizon-figure { flex: 1 1 320px; margin: 0; max-width: 460px; }
+  canvas { width: 100%; aspect-ratio: 1; display: block; }
+  figcaption { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .table-wrap { flex: 1 1 260px; min-width: 0; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 14px; }
+  th, td { text-align: right; padding: 7px 6px; border-bottom: 1px solid var(--border); }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  .facts { color: var(--muted); font-size: 13px; margin: 12px 0 0; }
+  .facts b { color: var(--text); font-weight: 500; }
+  .plot { height: 320px; }
+  @media (max-width: 860px) {
+    .site-nav { padding: 12px 16px 0; }
+    header { padding: 18px 16px 6px; }
+    main { grid-template-columns: minmax(0, 1fr); padding: 10px 16px 24px; }
+    .controls { grid-row: auto; position: static; }
+  }
+</style>
+</head>
+<body>
+<nav class="site-nav" aria-label="Site">
+  <a href="./">← Dr Rowina Nathan</a>
+  <a href="./#sec-1b75">More resources</a>
+</nav>
+<header>
+  <h1>Black hole <span>ringdown</span></h1>
+  <p class="subtitle">How a newly merged Kerr black hole settles: its quasinormal modes, seen, plotted and heard.</p>
+  <span id="badge" class="badge">Checking physics…</span>
+</header>
+
+<main>
+  <section class="panel controls" aria-label="Controls">
+    <h2>Remnant</h2>
+    <div class="control">
+      <label for="mass">Mass <output id="mass-out"></output></label>
+      <input id="mass" type="range" min="0" max="1000" step="1">
+    </div>
+    <div class="control">
+      <label for="spin"><span>Spin <i>a</i></span> <output id="spin-out"></output></label>
+      <input id="spin" type="range" min="0" max="0.99" step="0.01">
+    </div>
+
+    <hr class="divider">
+    <h2>Mode amplitudes</h2>
+    <div id="amp-controls"></div>
+
+    <hr class="divider">
+    <h2>Sound</h2>
+    <div class="control">
+      <label>Audio speed</label>
+      <div class="segmented" role="group" aria-label="Audio speed">
+        <button id="mode-true" type="button" aria-pressed="false">True</button>
+        <button id="mode-slowed" type="button" aria-pressed="true">Slowed decay</button>
+      </div>
+    </div>
+    <div class="control">
+      <label for="stretch">Slow-motion factor <output id="stretch-out"></output></label>
+      <input id="stretch" type="range" min="0" max="1000" step="1">
+    </div>
+    <div class="buttons">
+      <button id="play" class="play" type="button">▶ Play</button>
+      <button id="stop" class="secondary" type="button">Stop</button>
+      <button id="reset" class="secondary" type="button" title="Reset all controls">Reset</button>
+    </div>
+    <p id="audio-note" class="note"></p>
+  </section>
+
+  <section class="panel horizon-panel" aria-label="Horizon and modes">
+    <figure class="horizon-figure">
+      <canvas id="horizon"></canvas>
+      <figcaption>Illustration, not a simulation: the horizon's equatorial cross-section, deformed by each mode's <i>m</i>-fold pattern <i>cos(mφ − 2πft)</i> and greatly exaggerated. It runs in slow motion by the slow-motion factor.</figcaption>
+    </figure>
+    <div class="table-wrap">
+      <h2>Quasinormal modes</h2>
+      <table>
+        <thead><tr><th>Mode (l,m,n)</th><th>f [Hz]</th><th>τ [ms]</th><th>Q</th></tr></thead>
+        <tbody id="mode-table"></tbody>
+      </table>
+      <p id="facts" class="facts"></p>
+    </div>
+  </section>
+
+  <section class="panel" aria-label="Ringdown signal">
+    <h2>Ringdown signal</h2>
+    <div id="wave" class="plot"></div>
+  </section>
+
+  <section class="panel" aria-label="Spectrum">
+    <h2>Amplitude spectrum</h2>
+    <div id="spectrum" class="plot"></div>
+  </section>
+</main>
+
+<script id="config" type="application/json">{"modes": [{"mode": "220", "m": 2, "fit": [1.5251, -1.1568, 0.1292, 0.7, 1.4187, -0.499]}, {"mode": "221", "m": 2, "fit": [1.3673, -1.026, 0.1628, 0.1, 0.5436, -0.4731]}, {"mode": "330", "m": 3, "fit": [1.8956, -1.3043, 0.1818, 0.9, 2.343, -0.481]}, {"mode": "440", "m": 4, "fit": [2.3, -1.5056, 0.2244, 1.1929, 3.1191, -0.4825]}], "solar_mass_s": 4.925490947e-06, "solar_mass_km": 1.476625038, "duration_in_taus": 8, "ranges": {"mass_msun": [5.0, 500.0], "spin": [0.0, 0.99], "stretch": [10.0, 1000.0]}, "defaults": {"mass_msun": 62.0, "spin": 0.67, "stretch": 200.0, "amplitudes": {"220": 1.0, "221": 0.66, "330": 0.07, "440": 0.04}}, "reference": [{"mode": "220", "mass_msun": 5.0, "spin": 0.0, "frequency_hz": 2380.1390022428977, "damping_time_s": 0.00028334612189543593}, {"mode": "221", "mass_msun": 5.0, "spin": 0.0, "frequency_hz": 2205.6514837510217, "damping_time_s": 9.288151108963376e-05}, {"mode": "330", "mass_msun": 5.0, "spin": 0.0, "frequency_hz": 3821.276654972104, "damping_time_s": 0.00027013981297346526}, {"mode": "440", "mass_msun": 5.0, "spin": 0.0, "frequency_hz": 5133.81054407211, "damping_time_s": 0.00026735545019466274}, {"mode": "220", "mass_msun": 5.0, "spin": 0.5, "frequency_hz": 3020.530322043289, "damping_time_s": 0.00028505384475334785}, {"mode": "221", "mass_msun": 5.0, "spin": 0.5, "frequency_hz": 2913.197003159896, "damping_time_s": 9.337388889903274e-05}, {"mode": "330", "mass_msun": 5.0, "spin": 0.5, "frequency_hz": 4819.2550100557055, "damping_time_s": 0.0002754367783125091}, {"mode": "440", "mass_msun": 5.0, "spin": 0.5, "frequency_hz": 6535.399484673562, "damping_time_s": 0.00027035399477471023}, {"mode": "220", "mass_msun": 5.0, "spin": 0.99, "frequency_hz": 5732.52736611172, "damping_time_s": 0.0008230105975050373}, {"mode": "221", "mass_msun": 5.0, "spin": 0.99, "frequency_hz": 5703.266869437855, "damping_time_s": 0.0002736250564349964}, {"mode": "330", "mass_msun": 5.0, "spin": 0.99, "frequency_hz": 8601.2807315096, "damping_time_s": 0.0008277432298010261}, {"mode": "440", "mass_msun": 5.0, "spin": 0.99, "frequency_hz": 11401.88593571313, "damping_time_s": 0.0008366487308284578}, {"mode": "220", "mass_msun": 62.0, "spin": 0.0, "frequency_hz": 191.94669372926597, "damping_time_s": 0.003513491911503405}, {"mode": "221", "mass_msun": 62.0, "spin": 0.0, "frequency_hz": 177.87511965734046, "damping_time_s": 0.0011517307375114587}, {"mode": "330", "mass_msun": 62.0, "spin": 0.0, "frequency_hz": 308.16747217516973, "damping_time_s": 0.0033497336808709687}, {"mode": "440", "mass_msun": 62.0, "spin": 0.0, "frequency_hz": 414.0169793606541, "damping_time_s": 0.003315207582413818}, {"mode": "220", "mass_msun": 62.0, "spin": 0.5, "frequency_hz": 243.59115500349105, "damping_time_s": 0.0035346676749415133}, {"mode": "221", "mass_msun": 62.0, "spin": 0.5, "frequency_hz": 234.93524219031423, "damping_time_s": 0.001157836222348006}, {"mode": "330", "mass_msun": 62.0, "spin": 0.5, "frequency_hz": 388.64959758513754, "damping_time_s": 0.0034154160510751134}, {"mode": "440", "mass_msun": 62.0, "spin": 0.5, "frequency_hz": 527.0483455381906, "damping_time_s": 0.003352389535206406}, {"mode": "220", "mass_msun": 62.0, "spin": 0.99, "frequency_hz": 462.3005940412678, "damping_time_s": 0.01020533140906246}, {"mode": "221", "mass_msun": 62.0, "spin": 0.99, "frequency_hz": 459.94087656756903, "damping_time_s": 0.003392950699793954}, {"mode": "330", "mass_msun": 62.0, "spin": 0.99, "frequency_hz": 693.6516718959356, "damping_time_s": 0.01026401604953272}, {"mode": "440", "mass_msun": 62.0, "spin": 0.99, "frequency_hz": 919.5069302994459, "damping_time_s": 0.010374444262272877}, {"mode": "220", "mass_msun": 500.0, "spin": 0.0, "frequency_hz": 23.801390022428976, "damping_time_s": 0.028334612189543595}, {"mode": "221", "mass_msun": 500.0, "spin": 0.0, "frequency_hz": 22.056514837510214, "damping_time_s": 0.009288151108963378}, {"mode": "330", "mass_msun": 500.0, "spin": 0.0, "frequency_hz": 38.21276654972104, "damping_time_s": 0.027013981297346525}, {"mode": "440", "mass_msun": 500.0, "spin": 0.0, "frequency_hz": 51.3381054407211, "damping_time_s": 0.026735545019466275}, {"mode": "220", "mass_msun": 500.0, "spin": 0.5, "frequency_hz": 30.205303220432885, "damping_time_s": 0.028505384475334784}, {"mode": "221", "mass_msun": 500.0, "spin": 0.5, "frequency_hz": 29.13197003159896, "damping_time_s": 0.009337388889903275}, {"mode": "330", "mass_msun": 500.0, "spin": 0.5, "frequency_hz": 48.19255010055705, "damping_time_s": 0.027543677831250914}, {"mode": "440", "mass_msun": 500.0, "spin": 0.5, "frequency_hz": 65.35399484673562, "damping_time_s": 0.027035399477471023}, {"mode": "220", "mass_msun": 500.0, "spin": 0.99, "frequency_hz": 57.325273661117194, "damping_time_s": 0.08230105975050374}, {"mode": "221", "mass_msun": 500.0, "spin": 0.99, "frequency_hz": 57.03266869437855, "damping_time_s": 0.027362505643499638}, {"mode": "330", "mass_msun": 500.0, "spin": 0.99, "frequency_hz": 86.012807315096, "damping_time_s": 0.0827743229801026}, {"mode": "440", "mass_msun": 500.0, "spin": 0.99, "frequency_hz": 114.01885935713128, "damping_time_s": 0.0836648730828458}]}</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/3.0.1/plotly.min.js"></script>
+<script>
+"use strict";
+
+const CFG = JSON.parse(document.getElementById("config").textContent);
+const MODES = CFG.modes.map((m) => m.mode);
+const FIT = Object.fromEntries(CFG.modes.map((m) => [m.mode, m.fit]));
+const AZIMUTHAL_M = Object.fromEntries(CFG.modes.map((m) => [m.mode, m.m]));
+const MODE_NAMES = { "220": "(2,2,0) fundamental", "221": "(2,2,1) overtone", "330": "(3,3,0)", "440": "(4,4,0)" };
+const MODE_COLORS = { "220": "#c4a7ff", "221": "#7cc7e8", "330": "#f3c178", "440": "#8fd9a8" };
+const PINK = "#ff4fa3";
+const MUTED = "#9d92ab";
+const GRID = "#2a2234";
+
+const MAX_AUDIO_S = 30;          // longest sound or animation the page will make
+const AUDIO_PEAK = 0.8;          // peak sample level, leaving headroom
+const SELF_CHECK_TOLERANCE = 1e-9;
+const MAX_DEFORMATION = 0.22;    // largest horizon bulge, as a fraction of r+, at the peak
+const WAVE_POINTS = 3000;
+const SPECTRUM_POINTS = 1500;
+const LOG_SLIDER_STEPS = 1000;
+
+// ---------- Physics: the same fits as ringdown/qnm.py, coefficients from Python ----------
+
+function dimensionlessOmega(mode, spin) {
+  const [f1, f2, f3] = FIT[mode];
+  return f1 + f2 * Math.pow(1 - spin, f3);
+}
+function qualityFactor(mode, spin) {
+  const [, , , q1, q2, q3] = FIT[mode];
+  return q1 + q2 * Math.pow(1 - spin, q3);
+}
+function frequencyHz(mode, massMsun, spin) {
+  return dimensionlessOmega(mode, spin) / (2 * Math.PI * massMsun * CFG.solar_mass_s);
+}
+function dampingTimeS(mode, massMsun, spin) {
+  return (2 * qualityFactor(mode, spin)) / (2 * Math.PI * frequencyHz(mode, massMsun, spin));
+}
+function horizonRadiusKm(massMsun, spin) {
+  return massMsun * CFG.solar_mass_km * (1 + Math.sqrt(1 - spin * spin));
+}
+
+function selfCheck() {
+  let worst = 0;
+  for (const ref of CFG.reference) {
+    const f = frequencyHz(ref.mode, ref.mass_msun, ref.spin);
+    const tau = dampingTimeS(ref.mode, ref.mass_msun, ref.spin);
+    worst = Math.max(worst, Math.abs(f / ref.frequency_hz - 1), Math.abs(tau / ref.damping_time_s - 1));
+  }
+  return { count: CFG.reference.length * 2, worst };
+}
+
+// ---------- State ----------
+
+const state = {
+  massMsun: CFG.defaults.mass_msun,
+  spin: CFG.defaults.spin,
+  stretch: CFG.defaults.stretch,
+  audioMode: "slowed",
+  amplitudes: { ...CFG.defaults.amplitudes },
+};
+
+function currentModes() {
+  return MODES.map((mode) => ({
+    mode,
+    m: AZIMUTHAL_M[mode],
+    amplitude: state.amplitudes[mode],
+    frequencyHz: frequencyHz(mode, state.massMsun, state.spin),
+    tauS: dampingTimeS(mode, state.massMsun, state.spin),
+    q: qualityFactor(mode, state.spin),
+  }));
+}
+function activeModes() {
+  return currentModes().filter((m) => m.amplitude > 0);
+}
+function trueDurationS(modes) {
+  return CFG.duration_in_taus * Math.max(...modes.map((m) => m.tauS));
+}
+
+// ---------- Controls ----------
+
+const $ = (id) => document.getElementById(id);
+
+function logFromSlider(value, [lo, hi]) {
+  return lo * Math.pow(hi / lo, value / LOG_SLIDER_STEPS);
+}
+function sliderFromLog(x, [lo, hi]) {
+  return Math.round((LOG_SLIDER_STEPS * Math.log(x / lo)) / Math.log(hi / lo));
+}
+function formatMass(massMsun) {
+  return `${massMsun < 100 ? massMsun.toFixed(1) : massMsun.toFixed(0)} M☉`;
+}
+
+function buildAmplitudeControls() {
+  const box = $("amp-controls");
+  for (const mode of MODES) {
+    const row = document.createElement("div");
+    row.className = "control";
+    row.innerHTML =
+      `<label for="amp-${mode}"><span><span class="chip" style="background:${MODE_COLORS[mode]}"></span>${MODE_NAMES[mode]}</span>` +
+      `<output id="amp-${mode}-out"></output></label>` +
+      `<input id="amp-${mode}" type="range" min="0" max="1" step="0.01">`;
+    box.appendChild(row);
+    row.querySelector("input").addEventListener("input", (event) => {
+      state.amplitudes[mode] = Number(event.target.value);
+      onChange();
+    });
+  }
+}
+
+function syncControls() {
+  $("mass").value = sliderFromLog(state.massMsun, CFG.ranges.mass_msun);
+  $("spin").value = state.spin;
+  $("stretch").value = sliderFromLog(state.stretch, CFG.ranges.stretch);
+  for (const mode of MODES) $(`amp-${mode}`).value = state.amplitudes[mode];
+  $("mode-true").setAttribute("aria-pressed", String(state.audioMode === "true"));
+  $("mode-slowed").setAttribute("aria-pressed", String(state.audioMode === "slowed"));
+}
+
+function showValues() {
+  $("mass-out").textContent = formatMass(state.massMsun);
+  $("spin-out").textContent = state.spin.toFixed(2);
+  $("stretch-out").textContent = `×${Math.round(state.stretch)}`;
+  for (const mode of MODES) $(`amp-${mode}-out`).textContent = state.amplitudes[mode].toFixed(2);
+}
+
+// ---------- Table and facts ----------
+
+function updateTable(modes) {
+  $("mode-table").innerHTML = modes
+    .map((m) =>
+      `<tr style="opacity:${m.amplitude > 0 ? 1 : 0.4}">` +
+      `<td><span class="chip" style="background:${MODE_COLORS[m.mode]}"></span>${m.mode}</td>` +
+      `<td>${m.frequencyHz.toFixed(1)}</td><td>${(m.tauS * 1e3).toFixed(3)}</td><td>${m.q.toFixed(2)}</td></tr>`)
+    .join("");
+  $("facts").innerHTML =
+    `Horizon radius <b>r₊ = ${horizonRadiusKm(state.massMsun, state.spin).toFixed(1)} km</b>. ` +
+    `Fits: Berti, Cardoso &amp; Will (2006), valid for 0 ≤ a ≤ 0.99. ` +
+    `Default amplitudes: SXS:BBH:0305 (GW150914-like), relative to 220 at 10 M after the peak (Ota 2022), so t = 0 is 10 M after the peak.`;
+}
+
+// ---------- Plots ----------
+
+const PLOT_CONFIG = { displaylogo: false, responsive: true, modeBarButtonsToRemove: ["lasso2d", "select2d", "toImage"] };
+
+function baseLayout(xTitle, yTitle) {
+  return {
+    paper_bgcolor: "rgba(0,0,0,0)",
+    plot_bgcolor: "rgba(0,0,0,0)",
+    font: { color: "#cfc6db", family: "system-ui, -apple-system, sans-serif", size: 12 },
+    margin: { l: 56, r: 16, t: 8, b: 44 },
+    xaxis: { title: { text: xTitle }, gridcolor: GRID, zerolinecolor: "#3b3147" },
+    yaxis: { title: { text: yTitle }, gridcolor: GRID, zerolinecolor: "#3b3147" },
+    legend: { orientation: "h", y: 1.12, x: 0, font: { size: 11 } },
+    hovermode: "x unified",
+    hoverlabel: { bgcolor: "#1e1826", bordercolor: PINK },
+  };
+}
+
+function linspace(start, stop, n) {
+  return Array.from({ length: n }, (_, i) => start + ((stop - start) * i) / (n - 1));
+}
+
+function drawWave(modes) {
+  const layout = baseLayout("Time after ringdown start [ms]", "Strain h (arbitrary units)");
+  layout.shapes = [{ type: "line", xref: "x", yref: "paper", x0: 0, x1: 0, y0: 0, y1: 1,
+                     line: { color: "#ffffff", width: 1.5, dash: "dot" }, visible: false }];
+  if (modes.length === 0) {
+    Plotly.react("wave", [], layout, PLOT_CONFIG);
+    return;
+  }
+  const timeS = linspace(0, trueDurationS(modes), WAVE_POINTS);
+  const timeMs = timeS.map((t) => t * 1e3);
+  const total = new Array(WAVE_POINTS).fill(0);
+  const traces = modes.map((m) => {
+    const y = timeS.map((t) => m.amplitude * Math.exp(-t / m.tauS) * Math.cos(2 * Math.PI * m.frequencyHz * t));
+    y.forEach((v, i) => { total[i] += v; });
+    return { x: timeMs, y, name: m.mode, mode: "lines", line: { color: MODE_COLORS[m.mode], width: 1 }, opacity: 0.75 };
+  });
+  traces.push({ x: timeMs, y: total, name: "total", mode: "lines", line: { color: PINK, width: 2.2 } });
+  Plotly.react("wave", traces, layout, PLOT_CONFIG);
+}
+
+// Fourier transform of A exp(-t/tau) cos(2 pi f0 t) for t >= 0:
+//   H(f) = (A tau / 2) [1 / (1 + i x-) + 1 / (1 + i x+)],  x-+ = 2 pi (f -+ f0) tau,
+// with 1 / (1 + i x) = (1 - i x) / (1 + x^2). The x+ term matters for low-Q modes such as 221.
+function modeSpectrum(m, f) {
+  const halfAmplitudeMs = (m.amplitude * m.tauS * 1e3) / 2;
+  let re = 0;
+  let im = 0;
+  for (const x of [2 * Math.PI * (f - m.frequencyHz) * m.tauS, 2 * Math.PI * (f + m.frequencyHz) * m.tauS]) {
+    re += halfAmplitudeMs / (1 + x * x);
+    im -= (halfAmplitudeMs * x) / (1 + x * x);
+  }
+  return [re, im];
+}
+
+function drawSpectrum(modes) {
+  const layout = baseLayout("Frequency [Hz]", "|H(f)| (arbitrary units)");
+  if (modes.length === 0) {
+    Plotly.react("spectrum", [], layout, PLOT_CONFIG);
+    return;
+  }
+  const fMaxHz = 1.35 * Math.max(...modes.map((m) => m.frequencyHz));
+  const freqs = linspace(0, fMaxHz, SPECTRUM_POINTS);
+  const totalRe = new Array(SPECTRUM_POINTS).fill(0);
+  const totalIm = new Array(SPECTRUM_POINTS).fill(0);
+  const traces = modes.map((m) => {
+    const y = freqs.map((f, i) => {
+      const [re, im] = modeSpectrum(m, f);
+      totalRe[i] += re;
+      totalIm[i] += im;
+      return Math.hypot(re, im);
+    });
+    return { x: freqs, y, name: m.mode, mode: "lines", line: { color: MODE_COLORS[m.mode], width: 1 }, opacity: 0.75 };
+  });
+  traces.push({ x: freqs, y: totalRe.map((re, i) => Math.hypot(re, totalIm[i])), name: "total",
+                mode: "lines", line: { color: PINK, width: 2.2 } });
+  Plotly.react("spectrum", traces, layout, PLOT_CONFIG);
+}
+
+let playheadBusy = false;
+function movePlayhead(timeMs) {
+  if (playheadBusy) return;
+  playheadBusy = true;
+  const visible = timeMs !== null;
+  Plotly.relayout("wave", { "shapes[0].x0": visible ? timeMs : 0, "shapes[0].x1": visible ? timeMs : 0,
+                             "shapes[0].visible": visible })
+    .finally(() => { playheadBusy = false; });
+}
+
+// ---------- Horizon illustration ----------
+
+const canvas = $("horizon");
+const ctx2d = canvas.getContext("2d");
+
+function fitCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const size = canvas.clientWidth;
+  canvas.width = Math.round(size * dpr);
+  canvas.height = Math.round(size * dpr);
+  ctx2d.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
+function drawHorizon(modes, timeS, stretch) {
+  const size = canvas.clientWidth;
+  const cx = size / 2;
+  const cy = size / 2;
+  const radius = size * 0.29;
+  ctx2d.clearRect(0, 0, size, size);
+
+  const glow = ctx2d.createRadialGradient(cx, cy, radius * 0.6, cx, cy, radius * 1.9);
+  glow.addColorStop(0, "rgba(255, 79, 163, 0.28)");
+  glow.addColorStop(1, "rgba(255, 79, 163, 0)");
+  ctx2d.fillStyle = glow;
+  ctx2d.fillRect(0, 0, size, size);
+
+  ctx2d.setLineDash([4, 5]);
+  ctx2d.strokeStyle = "rgba(157, 146, 171, 0.45)";
+  ctx2d.lineWidth = 1;
+  ctx2d.beginPath();
+  ctx2d.arc(cx, cy, radius, 0, 2 * Math.PI);
+  ctx2d.stroke();
+  ctx2d.setLineDash([]);
+
+  const amplitudeSum = modes.reduce((sum, m) => sum + m.amplitude, 0);
+  const epsilon = amplitudeSum > 0 ? MAX_DEFORMATION / amplitudeSum : 0;
+  ctx2d.beginPath();
+  for (let k = 0; k <= 360; k++) {
+    const phi = (2 * Math.PI * k) / 360;
+    let bulge = 0;
+    for (const m of modes) {
+      bulge += m.amplitude * Math.exp(-timeS / m.tauS) * Math.cos(m.m * phi - 2 * Math.PI * m.frequencyHz * timeS);
+    }
+    const r = radius * (1 + epsilon * bulge);
+    const x = cx + r * Math.cos(phi);
+    const y = cy - r * Math.sin(phi);
+    if (k === 0) ctx2d.moveTo(x, y); else ctx2d.lineTo(x, y);
+  }
+  ctx2d.closePath();
+  ctx2d.fillStyle = "#000000";
+  ctx2d.shadowColor = PINK;
+  ctx2d.shadowBlur = 28;
+  ctx2d.fill();
+  ctx2d.shadowBlur = 10;
+  ctx2d.strokeStyle = PINK;
+  ctx2d.lineWidth = 2.5;
+  ctx2d.stroke();
+  ctx2d.shadowBlur = 0;
+
+  drawSpinArrow(cx, cy, radius * 1.42);
+
+  ctx2d.fillStyle = MUTED;
+  ctx2d.font = "12px system-ui, -apple-system, sans-serif";
+  ctx2d.textAlign = "left";
+  ctx2d.fillText(`t = ${(timeS * 1e3).toFixed(2)} ms`, 10, size - 28);
+  ctx2d.fillText(`slow motion ×${Math.round(stretch)}`, 10, size - 11);
+  ctx2d.textAlign = "right";
+  ctx2d.fillText("view down the spin axis", size - 10, size - 11);
+}
+
+// Spin and the prograde pattern rotation are both counter-clockwise in this view.
+function drawSpinArrow(cx, cy, r) {
+  const start = Math.PI * 0.15;
+  const end = Math.PI * 0.42;
+  ctx2d.strokeStyle = "rgba(255, 140, 196, 0.7)";
+  ctx2d.lineWidth = 1.5;
+  ctx2d.beginPath();
+  ctx2d.arc(cx, cy, r, -start, -end, true);
+  ctx2d.stroke();
+  const tipX = cx + r * Math.cos(end);
+  const tipY = cy - r * Math.sin(end);
+  const tangent = end + Math.PI / 2;
+  ctx2d.beginPath();
+  ctx2d.moveTo(tipX, tipY);
+  ctx2d.lineTo(tipX - 8 * Math.cos(tangent - 0.5), tipY + 8 * Math.sin(tangent - 0.5));
+  ctx2d.moveTo(tipX, tipY);
+  ctx2d.lineTo(tipX - 8 * Math.cos(tangent + 0.5), tipY + 8 * Math.sin(tangent + 0.5));
+  ctx2d.stroke();
+}
+
+// ---------- Audio ----------
+
+let audioContext = null;
+let playback = null; // { source, startTime, visualDurationS, stretch, modes }
+
+function renderAudioBuffer(modes, tauFactor, durationS) {
+  const rate = audioContext.sampleRate;
+  const n = Math.max(1, Math.round(durationS * rate));
+  const buffer = audioContext.createBuffer(1, n, rate);
+  const data = buffer.getChannelData(0);
+  for (const m of modes) {
+    const tauS = m.tauS * tauFactor;
+    const omega = 2 * Math.PI * m.frequencyHz;
+    for (let i = 0; i < n; i++) {
+      const t = i / rate;
+      data[i] += m.amplitude * Math.exp(-t / tauS) * Math.cos(omega * t);
+    }
+  }
+  let peak = 0;
+  for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(data[i]));
+  if (peak > 0) for (let i = 0; i < n; i++) data[i] *= AUDIO_PEAK / peak;
+  return buffer;
+}
+
+function audioDescription(modes) {
+  if (modes.length === 0) return "All amplitudes are zero: there is nothing to hear.";
+  const trueS = trueDurationS(modes);
+  const visualS = trueS * state.stretch;
+  const capped = visualS > MAX_AUDIO_S ? ` Animation stops at ${MAX_AUDIO_S} s.` : "";
+  if (state.audioMode === "true") {
+    return `True speed: a ${(trueS * 1e3).toFixed(0)} ms click. The animation runs ${state.stretch.toFixed(0)}× slower.${capped}`;
+  }
+  const soundCapped = visualS > MAX_AUDIO_S ? ` (sound stops at ${MAX_AUDIO_S} s)` : "";
+  return `Slowed: ${Math.min(visualS, MAX_AUDIO_S).toFixed(1)} s of sound at the true pitch${soundCapped}, damping times ×${state.stretch.toFixed(0)}.${capped}`;
+}
+
+function play() {
+  const modes = activeModes();
+  if (modes.length === 0) return;
+  stop();
+  if (!audioContext) audioContext = new AudioContext();
+  audioContext.resume().catch(() => {
+    $("audio-note").textContent = "The browser blocked sound for this page. Click Play again, or check that the tab is not muted.";
+  });
+  const trueS = trueDurationS(modes);
+  const tauFactor = state.audioMode === "slowed" ? state.stretch : 1;
+  const source = audioContext.createBufferSource();
+  source.buffer = renderAudioBuffer(modes, tauFactor, Math.min(trueS * tauFactor, MAX_AUDIO_S));
+  source.connect(audioContext.destination);
+  const startTime = audioContext.currentTime + 0.05;
+  source.start(startTime);
+  playback = { source, startTime, visualDurationS: Math.min(trueS * state.stretch, MAX_AUDIO_S),
+               stretch: state.stretch, modes };
+  $("play").textContent = "▶ Playing…";
+  requestAnimationFrame(animate);
+}
+
+function animate() {
+  if (!playback) return;
+  const elapsedS = Math.max(0, audioContext.currentTime - playback.startTime);
+  if (elapsedS >= playback.visualDurationS) {
+    finishPlayback();
+    return;
+  }
+  const timeS = elapsedS / playback.stretch;
+  drawHorizon(playback.modes, timeS, playback.stretch);
+  movePlayhead(timeS * 1e3);
+  requestAnimationFrame(animate);
+}
+
+function finishPlayback() {
+  playback = null;
+  $("play").textContent = "▶ Play";
+  movePlayhead(null);
+  drawHorizon(activeModes(), 0, state.stretch);
+}
+
+function stop() {
+  if (!playback) return;
+  playback.source.stop();
+  finishPlayback();
+}
+
+// ---------- Wiring ----------
+
+function render() {
+  const modes = activeModes();
+  showValues();
+  updateTable(currentModes());
+  drawWave(modes);
+  drawSpectrum(modes);
+  drawHorizon(modes, 0, state.stretch);
+  $("audio-note").textContent = audioDescription(modes);
+  $("play").disabled = modes.length === 0;
+}
+
+let renderQueued = false;
+function onChange() {
+  stop();
+  if (renderQueued) return;
+  renderQueued = true;
+  requestAnimationFrame(() => { renderQueued = false; render(); });
+}
+
+function setAudioMode(mode) {
+  state.audioMode = mode;
+  syncControls();
+  onChange();
+}
+
+function reset() {
+  state.massMsun = CFG.defaults.mass_msun;
+  state.spin = CFG.defaults.spin;
+  state.stretch = CFG.defaults.stretch;
+  state.audioMode = "slowed";
+  state.amplitudes = { ...CFG.defaults.amplitudes };
+  syncControls();
+  onChange();
+}
+
+function showSelfCheck() {
+  const { count, worst } = selfCheck();
+  const badge = $("badge");
+  if (worst < SELF_CHECK_TOLERANCE) {
+    badge.className = "badge ok";
+    badge.textContent = `✓ JavaScript matches Python (${count} values)`;
+  } else {
+    badge.className = "badge bad";
+    badge.textContent = `✗ JavaScript differs from Python by ${worst.toExponential(1)}`;
+  }
+}
+
+buildAmplitudeControls();
+$("mass").addEventListener("input", (e) => { state.massMsun = logFromSlider(Number(e.target.value), CFG.ranges.mass_msun); onChange(); });
+$("spin").addEventListener("input", (e) => { state.spin = Number(e.target.value); onChange(); });
+$("stretch").addEventListener("input", (e) => { state.stretch = logFromSlider(Number(e.target.value), CFG.ranges.stretch); onChange(); });
+$("mode-true").addEventListener("click", () => setAudioMode("true"));
+$("mode-slowed").addEventListener("click", () => setAudioMode("slowed"));
+$("play").addEventListener("click", play);
+$("stop").addEventListener("click", stop);
+$("reset").addEventListener("click", reset);
+window.addEventListener("resize", () => { fitCanvas(); drawHorizon(playback ? playback.modes : activeModes(), 0, state.stretch); });
+
+fitCanvas();
+syncControls();
+showSelfCheck();
+render();
+</script>
+</body>
+</html>

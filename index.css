@@ -1077,8 +1077,11 @@
 }
 
 .u-section-8 .u-image-5 {
-  background-image: linear-gradient(0deg, rgba(0,0,0,0.25), rgba(0,0,0,0.25)), url("images/terminal1.png");
-  background-position: 50% 50%;
+  background-image: url("images/ringdown-explorer.jpg");
+  background-color: #0c0a10;
+  background-position: 50% 0%;
+  background-size: 115% auto;
+  background-repeat: no-repeat;
   margin-top: 0;
   margin-bottom: 0;
 }
